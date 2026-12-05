@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>♟️ Shaxmat & Shashka Pro</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#0f1220; --panel:#1a1f35; --panel2:#232a45; --text:#eef1ff;
+  --accent:#6c5ce7; --accent2:#00d2ff; --success:#00e676; --danger:#ff5252;
+  --light-sq:#f0d9b5; --dark-sq:#b58863; --board-border:#5a3e2b;
+  --glow:0 0 20px rgba(108,92,231,.6);
+}
+[data-theme="light"]{
+  --bg:#f4f6fb; --panel:#ffffff; --panel2:#eef1fa; --text:#1a1f35;
+  --light-sq:#fff3d6; --dark-sq:#c99a6b;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg); color:var(--text); overflow:hidden;
+  height:100vh; height:100dvh; user-select:none;
+  transition:background .3s,color .3s;
+}
+.screen{display:none;height:100%;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* ===== HEADER ===== */
+.header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;background:var(--panel);
+  border-bottom:1px solid rgba(108,92,231,.3);
+  box-shadow:0 2px 20px rgba(0,0,0,.3);
+}
+.logo{font-size:18px;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.online-badge{
+  display:flex;align-items:center;gap:6px;font-size:12px;
+  background:rgba(0,230,118,.15);color:var(--success);
+  padding:5px 10px;border-radius:20px;font-weight:600;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--success);
+  animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+
+.menu-btn{background:none;border:none;color:var(--text);font-size:22px;
+  cursor:pointer;padding:4px 8px;}
+
+/* ===== SETTINGS DRAWER ===== */
+.drawer{
+  position:fixed;top:0;right:-300px;width:290px;height:100%;
+  background:var(--panel);z-index:1000;transition:right .35s ease;
+  padding:20px;box-shadow:-8px 0 30px rgba(0,0,0,.5);overflow-y:auto;
+}
+.drawer.open{right:0;}
+.drawer h3{margin-bottom:18px;font-size:18px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.setting-item{margin-bottom:18px;}
+.setting-item label{display:block;font-size:13px;margin-bottom:8px;
+  color:var(--text);opacity:.85;font-weight:600;}
+.setting-item select,.setting-item input[type=text]{
+  width:100%;padding:10px;border-radius:10px;border:1px solid rgba(108,92,231,.4);
+  background:var(--panel2);color:var(--text);font-size:14px;outline:none;
+}
+.switch-row{display:flex;align-items:center;justify-content:space-between;}
+.switch{position:relative;width:52px;height:28px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:#444;
+  border-radius:28px;transition:.3s;}
+.slider:before{content:"";position:absolute;height:22px;width:22px;
+  left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+input:checked + .slider{background:linear-gradient(135deg,var(--accent),var(--accent2));}
+input:checked + .slider:before{transform:translateX(24px);}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:999;display:none;}
+.overlay.show{display:block;}
+
+/* ===== LOBBY ===== */
+.lobby{padding:20px;overflow-y:auto;flex:1;display:flex;
+  flex-direction:column;gap:14px;}
+.profile-card{
+  display:flex;align-items:center;gap:14px;padding:16px;
+  background:linear-gradient(135deg,var(--panel),var(--panel2));
+  border-radius:18px;border:1px solid rgba(108,92,231,.3);
+  box-shadow:var(--glow);
+}
+.avatar{width:56px;height:56px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:800;color:#fff;flex-shrink:0;}
+.profile-info h3{font-size:16px;margin-bottom:3px;}
+.profile-info p{font-size:12px;opacity:.7;}
+.edit-btn{margin-left:auto;background:rgba(108,92,231,.2);color:var(--accent2);
+  border:1px solid var(--accent);padding:8px 14px;border-radius:12px;
+  font-size:12px;font-weight:700;cursor:pointer;}
+
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.game-card{
+  padding:20px 14px;border-radius:18px;text-align:center;
+  cursor:pointer;transition:transform .2s,box-shadow .2s;
+  border:1px solid rgba(108,92,231,.4);position:relative;overflow:hidden;
+}
+.game-card:active{transform:scale(.96);}
+.game-card.chess{background:linear-gradient(135deg,#2d1b4e,#4a2b7a);}
+.game-card.checkers{background:linear-gradient(135deg,#1b3a4e,#2b6b7a);}
+.game-card .icon{font-size:40px;margin-bottom:8px;}
+.game-card .name{font-size:15px;font-weight:800;color:#fff;}
+.game-card .sub{font-size:10px;opacity:.7;margin-top:3px;}
+
+.big-btn{
+  padding:18px;border-radius:18px;border:none;font-size:16px;
+  font-weight:800;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 8px 24px rgba(108,92,231,.5);transition:transform .2s;
+}
+.big-btn:active{transform:scale(.97);}
+.big-btn.random{
+  background:linear-gradient(135deg,#ff6b6b,#feca57);
+  box-shadow:0 8px 24px rgba(255,107,107,.5);
+}
+
+/* ===== GAME SCREEN ===== */
+.game-top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;background:var(--panel);font-size:13px;
+}
+.timer{background:var(--panel2);padding:6px 14px;border-radius:12px;
+  font-weight:800;font-variant-numeric:tabular-nums;}
+.timer.active{background:var(--accent);box-shadow:var(--glow);}
+
+.board-wrap{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  padding:10px;min-height:0;
+}
+.board{
+  display:grid;grid-template-columns:repeat(8,1fr);
+  width:min(94vw,94vh - 220px);aspect-ratio:1;
+  border:4px solid var(--board-border);border-radius:8px;
+  box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;
+  position:relative;
+}
+.board.checkers-board{grid-template-columns:repeat(8,1fr);}
+.cell{
+  display:flex;align-items:center;justify-content:center;
+  position:relative;font-size:min(9vw,9vh - 22px);cursor:pointer;
+  transition:background .15s;
+}
+.cell.light{background:var(--light-sq);}
+.cell.dark{background:var(--dark-sq);}
+.cell.sel{box-shadow:inset 0 0 0 4px var(--success);background:rgba(0,230,118,.5)!important;}
+.cell.hint::after{content:"";position:absolute;width:28%;height:28%;
+  border-radius:50%;background:rgba(0,210,255,.75);}
+.cell.capture-hint::after{background:rgba(255,82,82,.85);width:70%;height:70%;
+  border-radius:50%;}
+.piece{transition:transform .15s;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));}
+.piece:active{transform:scale(1.15);}
+
+/* ===== BOTTOM BAR (mic + chat) ===== */
+.bottom-bar{
+  display:flex;gap:10px;padding:10px 12px;background:var(--panel);
+  border-top:1px solid rgba(108,92,231,.3);
+}
+.mic-btn,.chat-btn{
+  flex:1;padding:14px;border-radius:16px;border:none;
+  font-size:15px;font-weight:800;cursor:pointer;color:var(--text);
+  background:var(--panel2);transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.mic-btn.on{background:linear-gradient(135deg,#ff5252,#ff1744);
+  color:#fff;box-shadow:0 0 20px rgba(255,82,82,.6);
+  animation:micPulse 1.2s infinite;}
+@keyframes micPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.chat-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;}
+
+/* ===== CHAT PANEL ===== */
+.chat-panel{
+  position:fixed;left:0;right:0;bottom:0;height:55vh;
+  background:var(--panel);border-radius:20px 20px 0 0;z-index:800;
+  transform:translateY(100%);transition:transform .35s;
+  display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.6);
+}
+.chat-panel.open{transform:translateY(0);}
+.chat-head{display:flex;justify-content:space-between;align-items:center;
+  padding:14px 18px;border-bottom:1px solid rgba(108,92,231,.3);}
+.chat-head h3{font-size:16px;}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;
+  flex-direction:column;gap:10px;}
+.msg{max-width:80%;padding:10px 14px;border-radius:14px;font-size:14px;
+  word-wrap:break-word;animation:msgIn .25s;}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;}
+.msg.other{align-self:flex-start;background:var(--panel2);}
+.chat-input-row{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(108,92,231,.3);}
+.chat-input-row input{flex:1;padding:12px;border-radius:14px;border:none;
+  background:var(--panel2);color:var(--text);font-size:14px;outline:none;}
+.chat-input-row button{padding:12px 18px;border-radius:14px;border:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;font-weight:800;cursor:pointer;}
+
+/* ===== MODAL ===== */
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1200;
+  display:none;align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(6px);
+}
+.modal.show{display:flex;}
+.modal-box{
+  background:var(--panel);border-radius:22px;padding:24px;width:100%;
+  max-width:380px;border:1px solid rgba(108,92,231,.5);
+  box-shadow:0 20px 60px rgba(0,0,0,.7);animation:popIn .3s;
+}
+@keyframes popIn{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-box h2{font-size:19px;margin-bottom:16px;text-align:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.modal-box p{font-size:14px;opacity:.85;margin-bottom:16px;text-align:center;line-height:1.5;}
+.modal-box input{width:100%;padding:14px;border-radius:14px;border:none;
+  background:var(--panel2);color:var(--text);font-size:15px;margin-bottom:14px;outline:none;}
+.modal-actions{display:flex;gap:10px;}
+.modal-actions button{flex:1;padding:14px;border-radius:14px;border:none;
+  font-weight:800;font-size:14px;cursor:pointer;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;}
+.btn-secondary{background:var(--panel2);color:var(--text);}
+.btn-gold{background:linear-gradient(135deg,#feca57,#ff9f43);color:#1a1f35;
+  box-shadow:0 0 20px rgba(254,202,87,.6);}
+
+/* ===== AD OVERLAY ===== */
+.ad-overlay{
+  position:fixed;inset:0;background:#000;z-index:2000;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;gap:20px;padding:30px;text-align:center;
+}
+.ad-overlay.show{display:flex;}
+.ad-box{width:100%;max-width:340px;height:280px;border-radius:18px;
+  background:linear-gradient(135deg,#2d1b4e,#4a2b7a);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;font-size:15px;position:relative;overflow:hidden;}
+.ad-box::before{content:"AD";position:absolute;top:10px;left:10px;
+  background:#feca57;color:#000;padding:3px 8px;border-radius:6px;
+  font-size:10px;font-weight:900;}
+.ad-timer{font-size:22px;font-weight:900;color:#feca57;}
+.skip-btn{padding:14px 40px;border-radius:14px;border:none;
+  background:#444;color:#888;font-weight:800;font-size:15px;cursor:not-allowed;}
+.skip-btn.ready{background:linear-gradient(135deg,var(--success),#00b894);color:#fff;cursor:pointer;}
+
+/* ===== PROFILE MODAL AVATAR PICKER ===== */
+.avatar-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.avatar-opt{aspect-ratio:1;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:24px;
+  background:var(--panel2);cursor:pointer;border:2px solid transparent;transition:.2s;}
+.avatar-opt.selected{border-color:var(--accent2);box-shadow:var(--glow);}
+
+/* TOAST */
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--accent);color:#fff;padding:12px 24px;border-radius:14px;
+  font-weight:700;font-size:14px;opacity:0;transition:.3s;z-index:3000;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- ================= LOBBY ================= -->
+<div id="screen-lobby" class="screen active">
+  <div class="header">
+    <div class="logo">♟️ CHESS & DAMA PRO</div>
+    <div class="online-badge"><span class="dot"></span><span id="online-count">1,247</span> onlayn</div>
+    <button class="menu-btn" onclick="openDrawer()">☰</button>
+  </div>
+
+  <div class="lobby">
+    <div class="profile-card">
+      <div class="avatar" id="lobby-avatar">👤</div>
+      <div class="profile-info">
+        <h3 id="lobby-name">Mehmon</h3>
+        <p id="lobby-status">🟢 Onlayn</p>
+      </div>
+      <button class="edit-btn" onclick="openProfile()">Profil ✏️</button>
+    </div>
+
+    <div class="game-grid">
+      <div class="game-card chess" onclick="startGame('chess','bot')">
+        <div class="icon">♛</div><div class="name">Shaxmat</div>
+        <div class="sub">Bot bilan</div>
+      </div>
+      <div class="game-card checkers" onclick="startGame('checkers','bot')">
+        <div class="icon">⚫</div><div class="name">Shashka</div>
+        <div class="sub">Bot bilan</div>
+      </div>
+    </div>
+
+    <button class="big-btn random" onclick="startRandom()">🎲 Tasodifiy O'yin</button>
+    <button class="big-btn" onclick="startGame('chess','friend')">👥 Do'st bilan (Shaxmat)</button>
+    <button class="big-btn" style="background:linear-gradient(135deg,#00b894,#00cec9)" onclick="startGame('checkers','friend')">👥 Do'st bilan (Shashka)</button>
+  </div>
+</div>
+
+<!-- ================= GAME ================= -->
+<div id="screen-game" class="screen">
+  <div class="game-top">
+    <button class="menu-btn" onclick="exitGame()">←</button>
+    <div class="timer" id="timer-top">⚫ Bot · 05:00</div>
+    <div style="font-size:12px;opacity:.7" id="game-title">Shaxmat</div>
+  </div>
+  <div class="board-wrap"><div class="board" id="board"></div></div>
+  <div class="game-top">
+    <div class="timer active" id="timer-bottom">⚪ Siz · 05:00</div>
+    <button class="menu-btn" onclick="openSettings()">⚙️</button>
+  </div>
+  <div class="bottom-bar">
+    <button class="mic-btn" id="mic-btn" onclick="toggleMic()">🎤 Mikrofon</button>
+    <button class="chat-btn" onclick="toggleChat()">💬 Chat</button>
+  </div>
+</div>
+
+<!-- ================= CHAT ================= -->
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-head">
+    <h3>💬 Chat</h3>
+    <button class="menu-btn" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs">
+    <div class="msg other">Salom! O'yinga tayyormisan? 🎮</div>
+  </div>
+  <div class="chat-input-row">
+    <input id="chat-input" placeholder="Xabar yozing..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <button onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<!-- ================= SETTINGS DRAWER ================= -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <h3>⚙️ Sozlamalar</h3>
+
+  <div class="setting-item switch-row">
+    <label>🌙 Qorong'u rejim</label>
+    <div class="switch"><input type="checkbox" id="theme-toggle" checked onchange="toggleTheme()"><span class="slider"></span></div>
+  </div>
+
+  <div class="setting-item">
+    <label>🎨 Donachalar rangi</label>
+    <select id="piece-color" onchange="setPieceColor()">
+      <option value="default">Standart (oq/qora)</option>
+      <option value="neon">Neon (yashil/pushti)</option>
+      <option value="gold">Oltin/Kumush</option>
+      <option value="fire">Olov/Muz</option>
+      <option value="rainbow">Kamalak</option>
+    </select>
+  </div>
+
+  <div class="setting-item">
+    <label>🟫 Doska rangi</label>
+    <select id="board-theme" onchange="setBoardTheme()">
+      <option value="classic">Klassik</option>
+      <option value="ocean">Okean</option>
+      <option value="forest">O'rmon</option>
+      <option value="royal">Qirollik</option>
+    </select>
+  </div>
+
+  <div class="setting-item">
+    <label>🎯 Qiyinlik (bot)</label>
+    <select id="difficulty">
+      <option value="1">Oson</option>
+      <option value="2" selected>O'rta</option>
+      <option value="3">Qiyin</option>
+    </select>
+  </div>
+
+  <div class="setting-item">
+    <button class="big-btn btn-gold" style="width:100%;font-size:14px" onclick="showRewardedAd()">📺 Reklama → +Bonus</button>
+  </div>
+
+  <div class="setting-item" style="font-size:11px;opacity:.5;text-align:center">
+    v1.0 · Telegram Mini App
+  </div>
+</div>
+
+<!-- ================= PROFILE MODAL ================= -->
+<div class="modal" id="profile-modal">
+  <div class="modal-box">
+    <h2>👤 Profilni tahrirlash</h2>
+    <input id="profile-name" placeholder="Ismingiz..." maxlength="20">
+    <label style="font-size:13px;opacity:.7;margin-bottom:8px;display:block">Avatar tanlang:</label>
+    <div class="avatar-grid" id="avatar-grid"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeProfile()">Bekor</button>
+      <button class="btn-primary" onclick="saveProfile()">Saqlash</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AD MODAL (stuck situation) ================= -->
+<div class="modal" id="ad-helper-modal">
+  <div class="modal-box">
+    <h2>😰 Qiyin vaziyat!</h2>
+    <p>Yordam kerakmi? Reklama ko'rib, eng kuchli yechimni oling: <b>maslahat + qo'shimcha vaqt + bonus</b></p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeAdHelper()">Yo'q</button>
+      <button class="btn-gold" onclick="startAd()">📺 Reklama ko'rish</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= AD OVERLAY ================= -->
+<div class="ad-overlay" id="ad-overlay">
+  <div class="ad-box">
+    <div class="ad-timer" id="ad-timer">5</div>
+    <div>📺 Reklama ko'rsatilmoqda...</div>
+    <div style="font-size:11px;opacity:.6">Adsgram / Telegram Ads ulanadi</div>
+  </div>
+  <button class="skip-btn" id="skip-btn" disabled>⏳ Kutish...</button>
+</div>
+
+<!-- ================= TOAST ================= -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= TELEGRAM INIT ================= */
+const tg = window.Telegram?.WebApp;
+if(tg){ tg.ready(); tg.expand(); tg.setHeaderColor('#0f1220'); }
+
+/* ================= STATE ================= */
+let user = { name:'Mehmon', avatar:'👤', coins:0 };
+let gameState = null;
+let selectedCell = null;
+let micOn = false;
+let onlineBase = 1247;
+
+/* ================= ONLINE COUNT ================= */
+setInterval(()=>{
+  onlineBase += Math.floor(Math.random()*7)-3;
+  if(onlineBase < 900) onlineBase = 900;
+  document.getElementById('online-count').textContent = onlineBase.toLocaleString();
+}, 4000);
+
+/* ================= DRAWER / SETTINGS ================= */
+function openDrawer(){ document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('show'); }
+function closeDrawer(){ document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show'); }
+function openSettings(){ openDrawer(); }
+
+function toggleTheme(){
+  const t = document.getElementById('theme-toggle').checked ? 'dark':'light';
+  document.body.setAttribute('data-theme', t);
+  if(tg) tg.setHeaderColor(t==='dark'?'#0f1220':'#ffffff');
+}
+
+const PIECE_COLORS = {
+  default:{w:'#ffffff', b:'#1a1a1a'},
+  neon:{w:'#00ff88', b:'#ff00aa'},
+  gold:{w:'#ffd700', b:'#c0c0c0'},
+  fire:{w:'#ff4500', b:'#00bfff'},
+  rainbow:{w:'#ff6b6b', b:'#6c5ce7'}
+};
+let pieceColorMode = 'default';
+function setPieceColor(){ pieceColorMode = document.getElementById('piece-color').value;
+  if(gameState) renderBoard(); }
+
+const BOARD_THEMES = {
+  classic:{light:'#f0d9b5',dark:'#b58863',border:'#5a3e2b'},
+  ocean:{light:'#a8dadc',dark:'#457b9d',border:'#1d3557'},
+  forest:{light:'#d4e09b',dark:'#6b8e23',border:'#3e4e1a'},
+  royal:{light:'#e8d5f5',dark:'#7b5ea7',border:'#4a2b7a'}
+};
+function setBoard
